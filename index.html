@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#8c9bb8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Adela助手" />
+  <title>Adela 日常助手</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="monet-bg" aria-hidden="true"></div>
+  <div class="monet-veil" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Brand Header -->
+    <header class="top-bar">
+      <div class="brand-pill">
+        <img id="brandAvatar" class="brand-avatar" src="./assets/icon-nav.png" alt="Adela 徽章" />
+        <span class="brand-name">Adela 日常助手</span>
+      </div>
+      <button id="quickSyncBtn" class="sync-badge" type="button" title="同步 Google 日曆">
+        ↻ 同步日曆
+      </button>
+    </header>
+
+    <!-- TAB 1: 今日總覽 -->
+    <section id="tab-today" class="tab-view active" aria-label="今日總覽">
+      <div class="glass-card hero-card">
+        <div class="hero-date-row">
+          <h1 id="todayDateText" class="hero-date">2026年12月12日</h1>
+          <span id="todayWeekdayText" class="hero-weekday">星期六</span>
+        </div>
+        <div class="weather-row">
+          <span id="todayWeatherText">香港天氣：載入中…</span>
+          <button id="refreshWeatherBtn" class="weather-refresh" type="button">更新</button>
+        </div>
+      </div>
+
+      <div class="today-columns">
+        <!-- 左邊：今日提醒事項 -->
+        <div class="glass-card column-card">
+          <div class="column-header">
+            <h2 class="column-title">今日提醒事項</h2>
+            <button id="toggleAddReminderBtn" class="btn-mini" type="button">+ 新增</button>
+          </div>
+
+          <div id="inlineReminderBox" class="inline-add-box">
+            <input
+              id="reminderInput"
+              class="inline-input"
+              type="text"
+              placeholder="輸入今日提醒事項…"
+              maxlength="80"
+            />
+            <div class="inline-actions">
+              <button id="cancelReminderBtn" class="btn-secondary" style="padding: 6px 12px;" type="button">取消</button>
+              <button id="saveReminderBtn" class="btn-mini" type="button">儲存</button>
+            </div>
+          </div>
+
+          <div id="todayRemindersList" class="item-list"></div>
+        </div>
+
+        <!-- 右邊：今日行程表 -->
+        <div class="glass-card column-card">
+          <div class="column-header">
+            <h2 class="column-title">今日行程表</h2>
+          </div>
+          <div id="todayScheduleList" class="item-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 日常待辦 -->
+    <section id="tab-todos" class="tab-view" aria-label="日常待辦">
+      <div id="todoCategoriesContainer" class="category-stack"></div>
+    </section>
+
+    <!-- TAB 3: 購物記賬 -->
+    <section id="tab-shopping" class="tab-view" aria-label="購物記賬">
+      <div class="expense-summary-grid">
+        <div class="glass-card summary-box">
+          <div class="summary-label">今日支出</div>
+          <div id="todayExpenseTotal" class="summary-value">HK$ 0</div>
+        </div>
+        <div class="glass-card summary-box">
+          <div class="summary-label">本月總支出</div>
+          <div id="monthExpenseTotal" class="summary-value">HK$ 0</div>
+        </div>
+      </div>
+
+      <div class="glass-card expense-form-card">
+        <h3 style="font-family: var(--font-serif); font-size: 1.15rem; margin-bottom: 10px;">新增購物／記賬</h3>
+        <form id="expenseForm" class="expense-form-grid">
+          <div class="full">
+            <input id="expenseTitleInput" class="text-input" type="text" placeholder="購買品項（例如：貓砂、鮮奶、街市買餸）" required />
+          </div>
+          <div>
+            <input id="expenseAmountInput" class="text-input" type="number" step="0.1" min="0" placeholder="金額 HK$" required />
+          </div>
+          <div>
+            <select id="expenseCategoryInput" class="select-input">
+              <option value="買餸食材">買餸食材</option>
+              <option value="貓咪用品">貓咪用品</option>
+              <option value="家居日用">家居日用</option>
+              <option value="交通餐飲">交通餐飲</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div>
+            <input id="expenseDateInput" class="text-input" type="date" required />
+          </div>
+          <div>
+            <input id="expenseNoteInput" class="text-input" type="text" placeholder="備註（選填）" />
+          </div>
+          <div class="full" style="display: flex; justify-content: flex-end;">
+            <button class="btn-primary" type="submit">+ 記一筆</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="glass-card category-card">
+        <div class="category-header">
+          <h3 class="category-name">近期購物記賬紀錄</h3>
+          <span id="expenseCountBadge" class="category-count">0 筆</span>
+        </div>
+        <div id="expenseList" class="item-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 同步設定 -->
+    <section id="tab-settings" class="tab-view" aria-label="同步設定">
+      <div class="settings-stack">
+        <!-- 日常待辦四項分類設定 -->
+        <div class="glass-card settings-card">
+          <h3>日常待辦四項分類設定</h3>
+          <p class="field-hint" style="margin-bottom: 10px;">可自訂「日常待辦」頁面的四個分組名稱：</p>
+          <div class="cat-edit-grid">
+            <input id="catInput0" class="text-input" type="text" placeholder="分類一" />
+            <input id="catInput1" class="text-input" type="text" placeholder="分類二" />
+            <input id="catInput2" class="text-input" type="text" placeholder="分類三" />
+            <input id="catInput3" class="text-input" type="text" placeholder="分類四" />
+          </div>
+          <div class="btn-row">
+            <button id="saveCategoriesBtn" class="btn-primary" type="button">儲存待辦分類</button>
+          </div>
+          <div id="catStatus" class="status-msg"></div>
+        </div>
+
+        <!-- 我家貓咪圖示選擇 -->
+        <div class="glass-card settings-card">
+          <h3>選擇頂部徽章（我家貓咪圖示 / A 徽章）</h3>
+          <p class="field-hint">已將您上傳的 6 隻貓咪相片製作成專屬圓形圖示，點選即可設為頂部頭像：</p>
+          <div id="catPickerGrid" class="cat-picker-grid">
+            <button class="cat-pick-btn" type="button" data-avatar="./assets/icon-nav.png">
+              <img src="./assets/icon-nav.png" alt="A徽章" />
+              <span>A 徽章</span>
+            </button>
+            <button class="cat-pick-btn" type="button" data-avatar="./assets/cat-1.png">
+              <img src="./assets/cat-1.png" alt="貓咪1" />
+              <span>貓咪 1</span>
+            </button>
+            <button class="cat-pick-btn" type="button" data-avatar="./assets/cat-2.png">
+              <img src="./assets/cat-2.png" alt="貓咪2" />
+              <span>貓咪 2</span>
+            </button>
+            <button class="cat-pick-btn" type="button" data-avatar="./assets/cat-3.png">
+              <img src="./assets/cat-3.png" alt="貓咪3" />
+              <span>貓咪 3</span>
+            </button>
+            <button class="cat-pick-btn" type="button" data-avatar="./assets/cat-4.png">
+              <img src="./assets/cat-4.png" alt="貓咪4" />
+              <span>貓咪 4</span>
+            </button>
+            <button class="cat-pick-btn" type="button" data-avatar="./assets/cat-5.png">
+              <img src="./assets/cat-5.png" alt="貓咪5" />
+              <span>貓咪 5</span>
+            </button>
+            <button class="cat-pick-btn" type="button" data-avatar="./assets/cat-6.png">
+              <img src="./assets/cat-6.png" alt="貓咪6" />
+              <span>貓咪 6</span>
+            </button>
+          </div>
+          <div id="avatarStatus" class="status-msg"></div>
+        </div>
+
+        <!-- Google Calendar iCal 同步 -->
+        <div class="glass-card settings-card">
+          <h3>Google Calendar 私人 iCal 同步</h3>
+          <div class="field-group">
+            <label class="field-label" for="icalUrlInput">私人 iCal 網址（private-.../basic.ics）</label>
+            <input id="icalUrlInput" class="text-input" type="url" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
+            <p class="field-hint">如遇瀏覽器跨域限制，系統會自動嘗試公共代理讀取，或可直接匯入 .ics 檔案。</p>
+          </div>
+          <div class="btn-row">
+            <button id="syncIcalBtn" class="btn-primary" type="button">儲存並立即同步</button>
+            <label class="btn-secondary" style="display: inline-flex; align-items: center; cursor: pointer;">
+              匯入 .ics 檔案
+              <input id="icsFileInput" type="file" accept=".ics,text/calendar" hidden />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="unhideEventsBtn" class="btn-secondary" type="button">恢復已隱藏的日曆活動</button>
+          </div>
+          <div id="syncStatus" class="status-msg"></div>
+        </div>
+
+        <!-- JSON 備份與還原 -->
+        <div class="glass-card settings-card">
+          <h3>資料備份與還原（JSON）</h3>
+          <p class="field-hint">所有待辦、提醒、購物記賬與設定均儲存於手機本機，建議定期匯出備份。</p>
+          <div class="btn-row">
+            <button id="exportJsonBtn" class="btn-primary" type="button">匯出 JSON 備份</button>
+            <label class="btn-secondary" style="display: inline-flex; align-items: center; cursor: pointer;">
+              匯入 JSON 還原
+              <input id="importJsonInput" type="file" accept="application/json,.json" hidden />
+            </label>
+          </div>
+          <div id="backupStatus" class="status-msg"></div>
+        </div>
+
+        <!-- Honor 主畫面安裝指引 -->
+        <div class="glass-card settings-card">
+          <h3>安裝至 Honor 手機主畫面</h3>
+          <p class="field-hint">
+            1. 使用 Honor 瀏覽器或 Chrome 開啟本網站。<br />
+            2. 點選選單中的「加到主畫面」或「安裝應用程式」。<br />
+            3. 桌面即會出現專屬的「A」美術字母圖示。
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 底部 4 分頁導覽列（使用自家貓咪 Icon） -->
+  <nav class="bottom-nav" aria-label="主要導覽">
+    <button class="nav-btn active" data-tab="tab-today" type="button">
+      <img class="nav-cat-icon" src="./assets/cat-1.png" alt="今日總覽" />
+      <span class="nav-label">今日總覽</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-todos" type="button">
+      <img class="nav-cat-icon" src="./assets/cat-2.png" alt="日常待辦" />
+      <span class="nav-label">日常待辦</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-shopping" type="button">
+      <img class="nav-cat-icon" src="./assets/cat-3.png" alt="購物記賬" />
+      <span class="nav-label">購物記賬</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-settings" type="button">
+      <img class="nav-cat-icon" src="./assets/cat-6.png" alt="同步設定" />
+      <span class="nav-label">同步設定</span>
+    </button>
+  </nav>
+
+  <!-- 新增／編輯待辦事項 Modal -->
+  <div id="todoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="todoModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="todoModalTitle" class="modal-title">新增待辦事項</h3>
+        <button id="closeTodoModalBtn" class="btn-icon-soft" type="button" aria-label="關閉">✕</button>
+      </div>
+      <form id="todoForm">
+        <input type="hidden" id="todoEditId" />
+        <input type="hidden" id="todoCategoryField" />
+
+        <div class="field-group">
+          <label class="field-label" for="todoTitleInput">事項內容</label>
+          <input id="todoTitleInput" class="text-input" type="text" placeholder="請輸入待辦事項…" required />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="todoDateInput">日期</label>
+          <input id="todoDateInput" class="text-input" type="date" required />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="todoTimeSlotInput">時間段</label>
+          <select id="todoTimeSlotInput" class="select-input">
+            <option value="全天">全天</option>
+            <option value="上午">上午（08:00 - 12:00）</option>
+            <option value="下午">下午（12:00 - 18:00）</option>
+            <option value="晚上">晚上（18:00 - 22:00）</option>
+            <option value="自訂時間">自訂具體時間</option>
+          </select>
+        </div>
+
+        <div id="customTimeGroup" class="field-group" style="display: none;">
+          <label class="field-label" for="todoCustomTimeInput">具體時間</label>
+          <input id="todoCustomTimeInput" class="text-input" type="time" value="09:00" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="todoNoteInput">備註（選填）</label>
+          <textarea id="todoNoteInput" class="textarea-input" placeholder="補充地點或提醒事項…"></textarea>
+        </div>
+
+        <div class="btn-row" style="justify-content: flex-end;">
+          <button id="cancelTodoModalBtn" class="btn-secondary" type="button">取消</button>
+          <button class="btn-primary" type="submit">儲存事項</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
