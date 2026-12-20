@@ -74,41 +74,15 @@ function escapeHtml(str = '') {
     .replace(/'/g, '&#39;');
 }
 
-/* ---------------- Weather (Hong Kong Observatory Open Data) ---------------- */
-const HKO_ICON_MAP = {
-  50: '☀️ 陽光充沛',
-  51: '🌤️ 間有陽光',
-  52: '⛅ 短暫陽光',
-  53: '🌦️ 間有驟雨',
-  54: '🌦️ 間有驟雨',
-  60: '☁️ 多雲',
-  61: '☁️ 密雲',
-  62: '🌧️ 微雨',
-  63: '🌧️ 有雨',
-  64: '🌧️ 大雨',
-  65: '⛈️ 雷暴',
-  70: '🌙 天色良好',
-  71: '🌙 天色良好',
-  72: '🌙 天色良好',
-  73: '🌙 天色良好',
-  74: '🌙 天色良好',
-  75: '🌙 天色良好',
-  76: '☁️ 大致多雲',
-  77: '🌤️ 天色大致良好',
-  80: '💨 大風',
-  81: '🍂 乾燥',
-  82: '💧 潮濕',
-  83: '🌫️ 有霧',
-  84: '🌫️ 薄霧',
-  85: '🌫️ 煙霞',
-  90: '🌡️ 炎熱',
-  91: '🌡️ 酷熱',
-  92: '❄️ 寒冷',
-  93: '❄️ 嚴寒'
-};
-
-function describeHkoIcon(iconCode) {
-  return HKO_ICON_MAP[iconCode] || '🌤️ 天氣';
+/* ---------------- Weather (Hong Kong via Open-Meteo) ---------------- */
+function describeWeatherCode(code) {
+  if (code === 0) return '☀️ 晴朗';
+  if (code <= 3) return '⛅ 多雲';
+  if (code === 45 || code === 48) return '🌫️ 薄霧';
+  if (code >= 51 && code <= 67) return '🌧️ 有雨';
+  if (code >= 80 && code <= 82) return '🌦️ 驟雨';
+  if (code >= 95) return '⛈️ 雷暴';
+  return '🌤️ 微陰';
 }
 
 function renderWeatherFromCache() {
@@ -118,31 +92,25 @@ function renderWeatherFromCache() {
     return;
   }
   const w = state.weatherCache;
-  const rangeText = (w.min != null && w.max != null) ? `（${w.min}°–${w.max}°）` : '';
-  el.textContent = `香港天氣：${w.desc} ${w.temp}°C${rangeText} · 濕度 ${w.humidity}%`;
+  el.textContent = `香港天氣：${w.desc} ${w.temp}°C（${w.min}°–${w.max}°）· 濕度 ${w.humidity}%`;
 }
 
 async function fetchTodayWeather() {
   const el = document.getElementById('todayWeatherText');
   el.textContent = '香港天氣：更新中…';
   try {
-    const url = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc';
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=22.3193&longitude=114.1694&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FHong_Kong&forecast_days=1';
     const res = await fetch(url);
     if (!res.ok) throw new Error('weather_fetch_failed');
     const data = await res.json();
-    const temps = data.temperature?.data || [];
-    const hkoTemp = temps.find((t) => t.place === '香港天文台') || temps[0];
-    const hums = data.humidity?.data || [];
-    const hkoHum = hums[0];
-    const iconCode = Array.isArray(data.icon) ? data.icon[0] : data.icon;
-    if (!hkoTemp || hkoTemp.value == null) throw new Error('weather_missing_temp');
-
+    const cur = data.current || {};
+    const daily = data.daily || {};
     state.weatherCache = {
-      desc: describeHkoIcon(iconCode),
-      temp: Math.round(hkoTemp.value),
-      humidity: Math.round(hkoHum?.value ?? 70),
-      min: null,
-      max: null,
+      desc: describeWeatherCode(cur.weather_code ?? 1),
+      temp: Math.round(cur.temperature_2m ?? 20),
+      humidity: Math.round(cur.relative_humidity_2m ?? 70),
+      min: Math.round(daily.temperature_2m_min?.[0] ?? 18),
+      max: Math.round(daily.temperature_2m_max?.[0] ?? 24),
       updatedAt: Date.now()
     };
     saveState();
